@@ -168,8 +168,7 @@ set pptp disabled=yes
 /system note
 set show-at-login=yes note="WARNING: This device is using a configuration/firmware combination from the testing branch. For any troubleshooting or configuration support, consult the #software-firmware channel on Slack."
 
-/system ntp client set enabled=yes
-/system ntp client servers add address=10.10.10.123
+{{> ntp-ros7}}
 
 /tool graphing interface add
 /tool graphing resource add
