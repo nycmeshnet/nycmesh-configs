@@ -63,8 +63,7 @@ set sctp disabled=yes
 /system identity set name=("nycmesh-" . $nodenumber . "-sxt")
 
 /system clock set time-zone-name=America/New_York
-/system ntp client
-set enabled=yes primary-ntp=10.10.10.123 server-dns-names=0.pool.ntp.org
+{{> ntp-ros6}}
 
 /tool graphing interface add
 /tool graphing resource add

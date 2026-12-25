@@ -116,11 +116,7 @@ set contact="NYC Mesh" enabled=yes location=NYC
 
 /system clock set time-zone-name=America/New_York time-zone-autodetect=no
 
-/system ntp client
-set enabled=yes
-
-/system ntp client servers
-add address=10.10.10.123
+{{> ntp-ros7}}
 
 /tool graphing interface add
 /tool graphing resource add
