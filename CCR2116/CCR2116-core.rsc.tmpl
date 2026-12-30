@@ -1,0 +1,196 @@
+# NYC Mesh CCR2116 Core Router Config
+# CCR2116-12G-4S+
+# This config is intended for backbone hubs with QSFP+/SPF+ switching. 
+# L3 Hardware Offloading enabled; do not use for NAT, Edge routing or custom firewall rules
+
+:global nodenumber {{nodenumber}}
+:global oobvlan {{oobvlan}}
+:global ippooloctet {{ippoolthirdoctet}}
+
+:global ipthirdoctet ( [ :pick $nodenumber ([:len $nodenumber] - 5) ([:len $nodenumber] - 2) ] + 0 )
+:global ipfourthoctet ( [ :pick $nodenumber ([:len $nodenumber] - 2) ([:len $nodenumber]) ] + 0 )
+:global meship ("10.69." . $ipthirdoctet . "." . $ipfourthoctet)
+:global dhcpip ("10.70." . $ippooloctet . ".129")
+:global oobip ("10.70." . $ippooloctet . ".1")
+
+/delay 2
+
+/interface bridge
+add name=bridge protocol-mode=none vlan-filtering=yes comment=("nycmesh-" . $nodenumber . "-core")
+add name=loopback protocol-mode=none
+
+/interface ethernet
+set [ find default-name=ether13 ] comment=mgmt
+set [ find default-name=sfp-sfpplus1 ] comment=\
+    "Trunk to switch qsfp+ (bond1)"
+set [ find default-name=sfp-sfpplus2 ] comment=\
+    "Trunk to switch qsfp+ (bond1)"
+set [ find default-name=sfp-sfpplus3 ] comment=\
+    "Trunk to switch qsfp+ (bond1)"
+set [ find default-name=sfp-sfpplus4 ] comment=\
+    "Trunk to switch qsfp+ (bond1)"
+
+/interface vlan
+add comment=mesh interface=bridge name=bridge.2 vlan-id=2 l3-hw-offloading=yes
+add comment=oob interface=bridge name=("bridge." . $oobvlan) vlan-id=$oobvlan l3-hw-offloading=yes
+
+/interface bonding
+add comment="bond to switch" mode=802.3ad name=bond1 slaves=\
+    sfp-sfpplus1,sfp-sfpplus2,sfp-sfpplus3,sfp-sfpplus4 transmit-hash-policy=\
+    layer-2-and-3
+
+/ip pool
+add name=localdhcp ranges=("10.70." . $ippooloctet . ".130-10.70." . $ippooloctet . ".253")
+add name=oobdhcp ranges=("10.70." . $ippooloctet . ".10-10.70." . $ippooloctet . ".62")
+
+/ip dhcp-server
+add address-pool=localdhcp interface=bridge.2 lease-time=10m name=localdhcp
+add address-pool=oobdhcp interface=("bridge." . $oobvlan) lease-time=10m name=oobdhcp
+
+/ip address
+add address=($dhcpip . "/25") comment=mesh interface=bridge.2
+add address=($oobip . "/26") comment=oob interface=("bridge." . $oobvlan)
+add address=($meship . "/16") interface=bridge.2
+
+/ip dhcp-server network
+add address=("10.70." . $ippooloctet . ".0/26") dns-server=10.10.10.10,1.1.1.1 gateway=$oobip \
+    netmask=26 ntp-server=10.10.10.123
+add address=("10.70." . $ippooloctet . ".128/25") dns-server=10.10.10.10,1.1.1.1 gateway=\
+    $dhcpip netmask=25 ntp-server=10.10.10.123
+
+/ip dns
+set allow-remote-requests=yes servers=10.10.10.10
+
+/interface bridge port
+add bridge=bridge interface=bond1
+add bridge=bridge interface=ether1 frame-types=admit-only-untagged-and-priority-tagged \
+    pvid=$oobvlan
+add bridge=bridge interface=ether2 frame-types=admit-only-untagged-and-priority-tagged \
+    pvid=$oobvlan
+add bridge=bridge interface=ether3 frame-types=admit-only-untagged-and-priority-tagged \
+    pvid=$oobvlan
+add bridge=bridge interface=ether4 frame-types=admit-only-untagged-and-priority-tagged \
+    pvid=$oobvlan
+add bridge=bridge interface=ether5 frame-types=admit-only-untagged-and-priority-tagged \
+    pvid=$oobvlan
+add bridge=bridge interface=ether6 frame-types=admit-only-untagged-and-priority-tagged \
+    pvid=$oobvlan
+add bridge=bridge interface=ether7 frame-types=admit-only-untagged-and-priority-tagged \
+    pvid=$oobvlan
+add bridge=bridge interface=ether8 frame-types=admit-only-untagged-and-priority-tagged \
+    pvid=$oobvlan
+add bridge=bridge interface=ether9 frame-types=admit-only-untagged-and-priority-tagged \
+    pvid=$oobvlan
+add bridge=bridge interface=ether10 frame-types=admit-only-untagged-and-priority-tagged \
+    pvid=$oobvlan
+add bridge=bridge interface=ether11 frame-types=admit-only-untagged-and-priority-tagged \
+    pvid=$oobvlan
+add bridge=bridge interface=ether12 frame-types=admit-only-untagged-and-priority-tagged \
+    pvid=$oobvlan
+
+/interface ethernet switch l3hw-settings
+set fasttrack-hw=no
+
+/ip firewall connection tracking
+set enabled=yes
+
+/interface ethernet switch
+set switch1 l3-hw-offloading=yes
+
+/ip neighbor discovery-settings
+set discover-interface-list=all
+
+/ip settings
+set send-redirects=no
+
+/ipv6 settings
+set disable-ipv6=yes
+
+/interface bridge vlan
+add bridge=bridge comment="Trunk to switch" tagged=bridge,bond1 vlan-ids=2
+add bridge=bridge comment="oob untagged on ethernet ports" tagged=bridge,bond1 \
+    untagged="ether1,ether2,ether3,ether4,ether5,ether6,ether7,ether8,ether9,e\
+    ther10,ether11,ether12" vlan-ids=$oobvlan
+
+
+/routing ospf instance
+add disabled=no in-filter-chain=ospf-in name=default originate-default=never \
+    out-filter-chain=ospf-out redistribute=connected router-id=$meship
+/routing ospf area
+add disabled=no instance=default name=backbone
+/routing bfd configuration
+add disabled=no interfaces=all min-rx=200ms min-tx=200ms multiplier=5
+/routing filter rule
+add chain=ospf-in disabled=no rule="accept;"
+add chain=ospf-out disabled=no rule="if (dst == 10.69.0.0/16) {\
+    \n  reject\
+    \n}"
+add chain=ospf-out disabled=no rule="set ospf-ext-type type1; accept;"
+
+/routing ospf interface-template
+add area=backbone comment=mesh cost=10 disabled=no interfaces=bridge.2 \
+    networks=10.69.0.0/16 priority=1 type=ptmp-broadcast
+add area=backbone comment=oob disabled=no interfaces=("bridge." . $oobvlan) networks=\
+    ("10.70." . $ippooloctet . ".0/26") passive priority=1 type=broadcast
+
+/ip firewall address-list
+add address=10.0.0.0/8 list=meshaddr
+add address=199.167.59.0/24 list=meshaddr
+add address=199.167.56.0/24 list=meshaddr
+add address=199.170.132.0/24 list=meshaddr
+add address=23.158.16.0/24 list=meshaddr
+add address=208.68.5.0/24 list=meshaddr
+add address=208.68.4.0/24 list=meshaddr
+add address=208.68.6.0/24 list=meshaddr
+
+/ip firewall filter
+add action=accept chain=input comment="mgmt breakglass" in-interface=\
+    ether13
+add action=accept chain=input comment="in from mesh" src-address-list=\
+    meshaddr
+add action=accept chain=input comment="related and established" \
+    connection-state=established,related,untracked
+add action=drop chain=input comment="drop all other input"
+
+/ip firewall service-port
+set ftp disabled=yes
+set tftp disabled=yes
+set h323 disabled=yes
+set sip disabled=yes
+set pptp disabled=yes
+
+/ip service
+set ftp available-from=10.0.0.0/8 disabled=yes
+set ssh available-from=10.0.0.0/8
+set telnet available-from=10.0.0.0/8 disabled=yes
+set www available-from=10.0.0.0/8
+set www-ssl available-from=10.0.0.0/8
+set winbox available-from=10.0.0.0/8
+set api available-from=10.0.0.0/8
+set api-ssl available-from=10.0.0.0/8
+
+
+/snmp
+set enabled=yes
+
+/system clock
+set time-zone-name=America/New_York
+
+/system identity
+set name=("nycmesh-" . $nodenumber . "-core-NEW")
+
+/system ntp client
+set enabled=yes
+
+/system ntp client servers
+add address=10.10.10.123
+
+/system package update
+set channel=long-term
+
+/tool graphing interface
+add
+/tool graphing queue
+add
+/tool graphing resource
+add
