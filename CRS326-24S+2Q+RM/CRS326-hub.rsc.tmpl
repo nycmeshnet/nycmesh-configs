@@ -1,0 +1,149 @@
+# NYC Mesh CRS326 Switch Config
+# CRS326-24S+2Q+RM
+# This config is intended for backbone hubs with QSFP+/SPF+ switching.
+# Port isolation set on all SFP+ ports. PVID 2 untagged on all SFP+ ports, to match CCR2116 config
+
+:global nodenumber {{nodenumber}}
+:global oobvlan {{oobvlan}}
+
+/interface bridge
+add name=bridge protocol-mode=none vlan-filtering=yes comment=("nycmesh-" . $nodenumber . "-core")
+
+/interface ethernet
+set [ find default-name=qsfpplus1-1 ] auto-negotiation=no speed=10G-baseCR comment="CCR2116 SFP+1 on bond1"
+set [ find default-name=qsfpplus1-2 ] auto-negotiation=no speed=10G-baseCR comment="CCR2116 SFP+2 on bond1"
+set [ find default-name=qsfpplus1-3 ] auto-negotiation=no speed=10G-baseCR comment="CCR2116 SFP+3 on bond1"
+set [ find default-name=qsfpplus1-4 ] auto-negotiation=no speed=10G-baseCR comment="CCR2116 SFP+4 on bond1"
+
+/interface vlan
+add comment="oob dhcp" interface=bridge name=("bridge." . $oobvlan) vlan-id=$oobvlan
+
+/interface bonding
+add comment="DAC bond to CCR2116" mode=802.3ad name=bond1 slaves=\
+    qsfpplus1-1,qsfpplus1-2,qsfpplus1-3,qsfpplus1-4 transmit-hash-policy=\
+    layer-2-and-3
+
+/interface ethernet switch port-isolation
+set sfp-sfpplus1 forwarding-override=\
+    qsfpplus1-1,qsfpplus1-2,qsfpplus1-3,qsfpplus1-4
+set sfp-sfpplus2 forwarding-override=\
+    qsfpplus1-1,qsfpplus1-2,qsfpplus1-3,qsfpplus1-4
+set sfp-sfpplus3 forwarding-override=\
+    qsfpplus1-1,qsfpplus1-2,qsfpplus1-3,qsfpplus1-4
+set sfp-sfpplus4 forwarding-override=\
+    qsfpplus1-1,qsfpplus1-2,qsfpplus1-3,qsfpplus1-4
+set sfp-sfpplus5 forwarding-override=\
+    qsfpplus1-1,qsfpplus1-2,qsfpplus1-3,qsfpplus1-4
+set sfp-sfpplus6 forwarding-override=\
+    qsfpplus1-1,qsfpplus1-2,qsfpplus1-3,qsfpplus1-4
+set sfp-sfpplus7 forwarding-override=\
+    qsfpplus1-1,qsfpplus1-2,qsfpplus1-3,qsfpplus1-4
+set sfp-sfpplus8 forwarding-override=\
+    qsfpplus1-1,qsfpplus1-2,qsfpplus1-3,qsfpplus1-4
+set sfp-sfpplus9 forwarding-override=\
+    qsfpplus1-1,qsfpplus1-2,qsfpplus1-3,qsfpplus1-4
+set sfp-sfpplus10 forwarding-override=\
+    qsfpplus1-1,qsfpplus1-2,qsfpplus1-3,qsfpplus1-4
+set sfp-sfpplus11 forwarding-override=\
+    qsfpplus1-1,qsfpplus1-2,qsfpplus1-3,qsfpplus1-4
+set sfp-sfpplus12 forwarding-override=\
+    qsfpplus1-1,qsfpplus1-2,qsfpplus1-3,qsfpplus1-4
+set sfp-sfpplus13 forwarding-override=\
+    qsfpplus1-1,qsfpplus1-2,qsfpplus1-3,qsfpplus1-4
+set sfp-sfpplus14 forwarding-override=\
+    qsfpplus1-1,qsfpplus1-2,qsfpplus1-3,qsfpplus1-4
+set sfp-sfpplus15 forwarding-override=\
+    qsfpplus1-1,qsfpplus1-2,qsfpplus1-3,qsfpplus1-4
+set sfp-sfpplus16 forwarding-override=\
+    qsfpplus1-1,qsfpplus1-2,qsfpplus1-3,qsfpplus1-4
+set sfp-sfpplus17 forwarding-override=\
+    qsfpplus1-1,qsfpplus1-2,qsfpplus1-3,qsfpplus1-4
+set sfp-sfpplus18 forwarding-override=\
+    qsfpplus1-1,qsfpplus1-2,qsfpplus1-3,qsfpplus1-4
+set sfp-sfpplus19 forwarding-override=\
+    qsfpplus1-1,qsfpplus1-2,qsfpplus1-3,qsfpplus1-4
+set sfp-sfpplus20 forwarding-override=\
+    qsfpplus1-1,qsfpplus1-2,qsfpplus1-3,qsfpplus1-4
+set sfp-sfpplus21 forwarding-override=\
+    qsfpplus1-1,qsfpplus1-2,qsfpplus1-3,qsfpplus1-4
+set sfp-sfpplus22 forwarding-override=\
+    qsfpplus1-1,qsfpplus1-2,qsfpplus1-3,qsfpplus1-4
+set sfp-sfpplus23 forwarding-override=\
+    qsfpplus1-1,qsfpplus1-2,qsfpplus1-3,qsfpplus1-4
+set sfp-sfpplus24 forwarding-override=\
+    qsfpplus1-1,qsfpplus1-2,qsfpplus1-3,qsfpplus1-4
+
+/interface bridge port
+add bridge=bridge interface=bond1
+add bridge=bridge disabled=yes interface=qsfpplus1-1
+add bridge=bridge disabled=yes interface=qsfpplus1-2
+add bridge=bridge disabled=yes interface=qsfpplus1-3
+add bridge=bridge disabled=yes interface=qsfpplus1-4
+add bridge=bridge interface=qsfpplus2-1
+add bridge=bridge interface=qsfpplus2-2
+add bridge=bridge interface=qsfpplus2-3
+add bridge=bridge interface=qsfpplus2-4
+add bridge=bridge interface=sfp-sfpplus1 pvid=2
+add bridge=bridge interface=sfp-sfpplus2 pvid=2
+add bridge=bridge interface=sfp-sfpplus3 pvid=2
+add bridge=bridge interface=sfp-sfpplus4 pvid=2
+add bridge=bridge interface=sfp-sfpplus5 pvid=2
+add bridge=bridge interface=sfp-sfpplus6 pvid=2
+add bridge=bridge interface=sfp-sfpplus7 pvid=2
+add bridge=bridge interface=sfp-sfpplus8 pvid=2
+add bridge=bridge interface=sfp-sfpplus9 pvid=2
+add bridge=bridge interface=sfp-sfpplus10 pvid=2
+add bridge=bridge interface=sfp-sfpplus11 pvid=2
+add bridge=bridge interface=sfp-sfpplus12 pvid=2
+add bridge=bridge interface=sfp-sfpplus13 pvid=2
+add bridge=bridge interface=sfp-sfpplus14 pvid=2
+add bridge=bridge interface=sfp-sfpplus15 pvid=2
+add bridge=bridge interface=sfp-sfpplus16 pvid=2
+add bridge=bridge interface=sfp-sfpplus17 pvid=2
+add bridge=bridge interface=sfp-sfpplus18 pvid=2
+add bridge=bridge interface=sfp-sfpplus19 pvid=2
+add bridge=bridge interface=sfp-sfpplus20 pvid=2
+add bridge=bridge interface=sfp-sfpplus21 pvid=2
+add bridge=bridge interface=sfp-sfpplus22 pvid=2
+add bridge=bridge interface=sfp-sfpplus23 pvid=2
+add bridge=bridge interface=sfp-sfpplus24 pvid=2
+
+/ipv6 settings
+set disable-ipv6=yes
+
+/interface bridge vlan
+add bridge=bridge tagged=bond1,bridge vlan-ids=$oobvlan
+add bridge=bridge tagged=bond1 untagged="sfp-sfpplus1,sfp-sfpplus2,sfp-sfpplus\
+    3,sfp-sfpplus4,sfp-sfpplus5,sfp-sfpplus6,sfp-sfpplus7,sfp-sfpplus8,sfp-sfp\
+    plus9,sfp-sfpplus10,sfp-sfpplus11,sfp-sfpplus12,sfp-sfpplus13,sfp-sfpplus1\
+    4,sfp-sfpplus15,sfp-sfpplus16,sfp-sfpplus17,sfp-sfpplus18,sfp-sfpplus19,sf\
+    p-sfpplus20,sfp-sfpplus21,sfp-sfpplus22,sfp-sfpplus23,sfp-sfpplus24" \
+    vlan-ids=2
+
+/ip dhcp-client
+add comment="for config" add-default-route=no interface=ether1 name=client1 use-peer-dns=no \
+    use-peer-ntp=no
+add interface=("bridge." . $oobvlan) name=local
+
+/ip dns
+set servers=10.10.10.10,1.1.1.1
+
+/system clock
+set time-zone-autodetect=no time-zone-name=America/New_York
+
+/system identity
+set name=("nycmesh-" . $nodenumber . "-crs326")
+
+/system ntp client
+set enabled=yes
+
+/system ntp client servers
+add address=10.10.10.123
+
+/system package update
+set channel=long-term
+
+/tool graphing interface
+add
+/tool graphing resource
+add
